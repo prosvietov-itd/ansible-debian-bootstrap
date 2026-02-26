@@ -1,0 +1,20 @@
+---
+- name: Initial Server Setup with Docker, Nginx, and Security
+  hosts: all
+  become: true
+  vars:
+    swap_file_path: /swapfile
+    swap_file_size_mb: 2048
+
+  roles:
+    - role: swap
+      tags: [swap]
+    - role: security
+      tags: [security]
+      when: ansible_os_family == "Debian"
+    - role: docker
+      tags: [docker]
+      when: ansible_os_family == "Debian"
+    - role: nginx
+      tags: [nginx]
+      when: ansible_os_family == "Debian"

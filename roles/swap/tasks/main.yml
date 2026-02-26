@@ -1,0 +1,38 @@
+---
+- name: Check if swap exists
+  ansible.builtin.stat:
+    path: "{{ swap_file_path }}"
+  register: swap_stat
+
+- name: Create swap file
+  ansible.builtin.command: dd if=/dev/zero of={{ swap_file_path }} bs=1M count={{ swap_file_size_mb }}
+  when: not swap_stat.stat.exists
+  args:
+    creates: "{{ swap_file_path }}"
+
+- name: Set swap file permissions
+  ansible.builtin.file:
+    path: "{{ swap_file_path }}"
+    mode: "0600"
+
+- name: Format swap
+  ansible.builtin.command: mkswap {{ swap_file_path }}
+  when: not swap_stat.stat.exists
+  register: swap_mkswap_result
+  changed_when: swap_mkswap_result.rc == 0
+
+- name: Enable swap
+  ansible.builtin.command: swapon {{ swap_file_path }}
+  when: not swap_stat.stat.exists
+  register: swap_swapon_result
+  changed_when: swap_swapon_result.rc == 0
+
+- name: Add swap to fstab
+  ansible.posix.mount:
+    name: none
+    src: "{{ swap_file_path }}"
+    fstype: swap
+    opts: sw
+    passno: "0"
+    dump: "0"
+    state: present
